@@ -126,13 +126,13 @@ async function renderEfficiencyTab(wrap) {
           <div class="lh-shame-body">
             <div class="lh-shame-benched">
               <div class="lh-shame-pts" style="color:var(--green)">${parseFloat(r.worst_sit.benched_pts).toFixed(1)}</div>
-              <div class="lh-shame-player">${r.worst_sit.benched_name}</div>
+              <div class="lh-shame-player">${esc(r.worst_sit.benched_name)}</div>
               <div class="lh-shame-label">Benched</div>
             </div>
             <div class="lh-shame-vs">vs</div>
             <div class="lh-shame-started">
               <div class="lh-shame-pts" style="color:var(--red)">${parseFloat(r.worst_sit.started_pts).toFixed(1)}</div>
-              <div class="lh-shame-player">${r.worst_sit.started_name}</div>
+              <div class="lh-shame-player">${esc(r.worst_sit.started_name)}</div>
               <div class="lh-shame-label">Started</div>
             </div>
             <div class="lh-shame-diff">+${parseFloat(r.worst_sit.points_diff).toFixed(1)} left on bench</div>
