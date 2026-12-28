@@ -1,0 +1,184 @@
+/* ═══════════════════════════════════════════════
+   FANTASY HQ — 2027 refresh ("field at night")
+   Loaded after styles.css. Turf greens, chalk white,
+   penalty-flag yellow for the one thing to press.
+═══════════════════════════════════════════════ */
+
+:root {
+  --bg:      #0a1912;
+  --s1:      #10231a;
+  --s2:      #152c21;
+  --s3:      #1c3829;
+  --border:  rgba(214, 255, 226, .08);
+  --border2: rgba(214, 255, 226, .16);
+
+  --accent:     #ffd23f;   /* penalty flag: brand + primary actions */
+  --accent-ink: #1b1400;
+  --green:      #5be38c;   /* good news: voted, passed, moved up */
+  --gold:       #ffd23f;
+  --red:        #ff6b5e;
+  --blue:       #6cc3ff;
+  --teal:       #4fd1b8;
+
+  --text:  #f1f5ee;        /* chalk */
+  --text2: #a7bcae;
+  --text3: #6f8a79;
+
+  --radius:    14px;
+  --radius-sm: 10px;
+  --radius-lg: 20px;
+  --shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 10px 30px rgba(0,0,0,.28);
+}
+
+body { font-size: 16px; }
+
+/* Mowed-stripe turf and stadium light */
+body::before {
+  background-image: repeating-linear-gradient(90deg,
+    rgba(255,255,255,.022) 0 90px, transparent 90px 180px);
+  background-size: auto;
+}
+body::after {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255,250,220,.10), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 50% 110%, rgba(0,0,0,.45), transparent 70%);
+}
+
+/* ── Brand marks use the flag yellow ── */
+.loading-logo span, .login-logo span, .topbar-logo span { color: var(--accent); }
+.spinner { border-color: var(--border2); border-top-color: var(--accent); }
+
+/* ── Login ── */
+.login-page { gap: 22px; }
+.login-field-art { width: min(340px, 86vw); height: auto; display: block; margin: 0 auto 14px; }
+.login-logo { font-size: 58px; letter-spacing: 3px; }
+.login-tagline { text-transform: none; letter-spacing: 0; font-size: 15px; }
+.login-card { border-color: var(--border2); box-shadow: var(--shadow); gap: 12px; }
+.login-divider { color: var(--text2); font-size: 12px; margin: 6px 0; }
+.login-divider::before, .login-divider::after { background: var(--border2); }
+.league-opt { border-radius: var(--radius); box-shadow: var(--shadow); }
+.league-opt:hover { border-color: var(--accent); }
+
+/* ── Top bar ── */
+.topbar {
+  background: rgba(8, 20, 14, .9);
+  border-bottom-color: var(--border2);
+}
+.topbar-logo { font-size: 22px; letter-spacing: 1.5px; }
+.league-chip {
+  background: rgba(255,210,63,.1); border-color: rgba(255,210,63,.3);
+  color: var(--accent); max-width: 160px;
+}
+.user-chip { background: var(--s2); }
+.user-chip:hover { border-color: var(--accent); }
+.topnav { border-top-color: var(--border); gap: 4px; }
+.tnav-item { color: var(--text2); font-size: 13px; height: 30px; padding: 0 14px; }
+.tnav-item:hover:not(.active) { color: var(--text); background: rgba(255,255,255,.04); }
+.tnav-item.active {
+  background: var(--accent); border-color: var(--accent); color: var(--accent-ink);
+}
+@media (min-width: 768px) {
+  .topnav { justify-content: center; }
+  .topbar-row1 { max-width: 1100px; width: 100%; margin: 0 auto; }
+}
+
+/* ── Page frame ── */
+.page-content { max-width: 760px; }
+.page-header { margin: 6px 0 20px; align-items: flex-end; }
+.page-title {
+  font-size: 34px; line-height: 1.05; letter-spacing: .5px;
+  text-transform: uppercase;
+}
+@media (min-width: 640px) { .page-title { font-size: 42px; } }
+.week-chip {
+  background: var(--text); color: var(--bg); border: none;
+  font-weight: 800; font-size: 14px; letter-spacing: .5px; padding: 5px 12px;
+}
+.section-label {
+  color: var(--text); font-size: 15px; letter-spacing: .5px;
+  border-bottom-color: var(--border2);
+}
+
+/* ── Cards: one surface everywhere ── */
+.home-card, .rcard, .vcard, .team-row, .proposal-card, .summary-card,
+.chart-card, .voter-status-card, .ballot-card, .comm-league-block, .lh-shame-card,
+.proposal-detail-card, .reply-card, .vote-banner, .team-stat, .eff-card,
+.proposal-form-card, .archive-card, .lh-table, .players-section {
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.gen-panel, .comm-controls { background: var(--s2); border-color: var(--border2); border-radius: var(--radius); }
+.team-row:hover, .proposal-card:hover, .archive-card:hover { border-color: var(--border2); }
+
+/* ── Buttons & fields ── */
+.btn { border-radius: var(--radius-sm); letter-spacing: 1px; min-height: 46px; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover:not(:disabled) { opacity: 1; filter: brightness(1.06); }
+.btn-accent { background: rgba(255,210,63,.1); border-color: rgba(255,210,63,.35); color: var(--accent); }
+.btn-accent:hover:not(:disabled) { background: rgba(255,210,63,.18); }
+.btn-ghost { border-color: var(--border2); color: var(--text); }
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.field-input, .field-textarea, .rank-sel, .deadline-input {
+  background: var(--bg); border-color: var(--border2); color: var(--text); font-size: 16px;
+}
+.field-input:focus, .field-textarea:focus, .rank-sel:focus, .deadline-input:focus {
+  border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px rgba(255,210,63,.18);
+}
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.field-label { color: var(--text2); }
+.field-hint { color: var(--text3); font-size: 12px; }
+
+/* ── Home ── */
+.home-card { padding: 18px; }
+.home-card-label { color: var(--text2); font-size: 13px; letter-spacing: .5px; }
+.home-matchup-pts { color: var(--text); font-size: 40px; }
+.home-matchup-vs {
+  color: var(--accent-ink); background: var(--accent); border-radius: 6px;
+  padding: 3px 7px; font-weight: 800;
+}
+.home-ranking-num { color: var(--accent); font-size: 64px; }
+.home-card-link { color: var(--accent); }
+
+/* ── Vote ── */
+.vcard.is-me { border-color: rgba(255,210,63,.45); background: linear-gradient(90deg, rgba(255,210,63,.08), var(--s1) 60%); }
+.rank-sel.dup { border-color: var(--red); box-shadow: 0 0 0 3px rgba(255,107,94,.18); }
+.vote-footer { background: linear-gradient(180deg, transparent, var(--bg) 35%); }
+
+/* ── Rankings: scoreboard numerals ── */
+.rcard { padding: 14px 16px; gap: 12px; }
+.rcard-rank { font-size: 34px; width: 42px; }
+.rcard-rank.rest { color: var(--text2); }
+.rcard-avg { color: var(--text2); }
+.rcard-bar-bg { background: rgba(255,255,255,.06); height: 6px; border-radius: 6px; }
+.rcard-bar { background: linear-gradient(90deg, var(--green), var(--accent)); border-radius: 6px; }
+.results-list .rcard:first-child { border-color: rgba(255,210,63,.45); }
+
+/* ── Summary: reads like a column ── */
+.summary-body { font-size: 17px; line-height: 1.7; color: var(--text); max-width: 64ch; }
+.summary-meta { color: var(--text2); }
+
+/* ── Proposals ── */
+.status-open    { background: rgba(108,195,255,.12); color: var(--blue); }
+.status-voting  { background: rgba(255,210,63,.14); color: var(--accent); }
+.vote-result-yes-fill { background: var(--green); }
+.vote-result-no-fill  { background: var(--red); }
+
+/* ── History tabs ── */
+.lh-tabs { background: var(--s1); border-color: var(--border2); flex-wrap: wrap; width: auto; }
+.lh-tab { color: var(--text2); }
+.lh-tab.active { background: var(--accent); color: var(--accent-ink); }
+
+/* ── Commissioner ── */
+.comm-league-name { color: var(--text); }
+.comm-controls-title { color: var(--accent); }
+.btn-put-vote { border-radius: 8px; }
+
+/* ── Toast ── */
+.toast { border-radius: 12px; box-shadow: var(--shadow); }
+
+@media (prefers-reduced-motion: reduce) {
+  .page { animation: none; }
+  .rcard-bar { transition: none; }
+}
