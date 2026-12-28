@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════
-   FANTASY HQ — 2027 refresh ("field at night")
-   Loaded after styles.css. Turf greens, chalk white,
-   penalty-flag yellow for the one thing to press.
+   FANTASY HQ — 2027 refresh
+   Loaded after styles.css. The live palette is set by data-palette
+   on <html> in index.html (night game); turf is the fallback.
 ═══════════════════════════════════════════════ */
 
 :root {
