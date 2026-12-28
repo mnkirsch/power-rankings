@@ -38,7 +38,7 @@ function buildGenPreview() {
     return `<div class="gp-row">
       <span class="gp-pos">${i + 1}</span>
       ${avatarDiv(um[r.owner_id]?.avatar, 'sm-av', 24)}
-      <span class="gp-name">${teamName(r, um)}</span>
+      <span class="gp-name">${esc(teamName(r, um))}</span>
       <span class="gp-rec">${rec}</span>
       <span class="gp-pts">${pts}</span>
     </div>`;

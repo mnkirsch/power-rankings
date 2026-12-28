@@ -57,14 +57,14 @@ async function renderRankingsPage() {
         ${avatarDiv(u?.avatar, 'sm-av')}
         <div class="rcard-body">
           <div class="rcard-top">
-            <span class="rcard-name">${teamName(r, um)} ${moveEl}</span>
+            <span class="rcard-name">${esc(teamName(r, um))} ${moveEl}</span>
             <span class="rcard-avg">avg #${avg.toFixed(1)}</span>
           </div>
           <div class="rcard-bar-bg"><div class="rcard-bar" style="width:${pct}%"></div></div>
           <div class="rcard-meta">
             <span>${rv}/${voteCount} votes</span>
             <span>·</span>
-            <span>${ownerName(r, um)}</span>
+            <span>${esc(ownerName(r, um))}</span>
           </div>
         </div>`;
       list.appendChild(card);
@@ -109,13 +109,13 @@ function renderVoterStatus(sr, um, votes) {
       <div class="voter-status-col">
         <div class="vs-col-label vs-voted-label">✓ Voted</div>
         ${voted.length
-          ? voted.map(r => `<div class="vs-name">${teamName(r, um)}</div>`).join('')
+          ? voted.map(r => `<div class="vs-name">${esc(teamName(r, um))}</div>`).join('')
           : '<div class="vs-empty">No one yet</div>'}
       </div>
       <div class="voter-status-col">
         <div class="vs-col-label vs-missing-label">⏳ Not Yet</div>
         ${missing.length
-          ? missing.map(r => `<div class="vs-name">${teamName(r, um)}</div>`).join('')
+          ? missing.map(r => `<div class="vs-name">${esc(teamName(r, um))}</div>`).join('')
           : '<div class="vs-empty">Everyone\'s in!</div>'}
       </div>
     </div>`;
@@ -131,7 +131,7 @@ function renderBallots(votes, ranked, um) {
       .map(([rid, rank]) => ({ rid, rank }))
       .sort((a, b) => a.rank - b.rank);
     const voterName = vote.voter_display_name || vote.voter_username;
-    card.innerHTML = `<div class="ballot-voter">👤 ${voterName}</div>` +
+    card.innerHTML = `<div class="ballot-voter">👤 ${esc(voterName)}</div>` +
       picks.map(p => {
         const roster = leagueData.sr.find(r => String(r.roster_id) === String(p.rid));
         const name = roster ? teamName(roster, um) : `Team ${p.rid}`;

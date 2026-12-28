@@ -104,7 +104,7 @@ function renderLeaguePicker(leagues) {
     d.className = 'league-opt';
     d.innerHTML = `${avatarDiv(l.info.avatar, 'lo-av', 38)}
       <div>
-        <div class="lo-name">${l.name}</div>
+        <div class="lo-name">${esc(l.name)}</div>
         <div class="lo-meta">${l.info.total_rosters} teams · ${(l.info.sport||'NFL').toUpperCase()} ${l.info.season}</div>
       </div>`;
     d.onclick = () => loadLeague(l);

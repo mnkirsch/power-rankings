@@ -140,6 +140,14 @@ async function saveLeagueSettings(leagueId, activeWeek) {
 
 // ── HELPERS ──────────────────────────────────────────────────────────────────
 
+// Escape text before putting it into innerHTML, so a team name, proposal or
+// reply can't inject markup or script into everyone else's page.
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+
 function buildUsersMap(users) {
   const m = {};
   (users || []).forEach(u => m[u.user_id] = u);

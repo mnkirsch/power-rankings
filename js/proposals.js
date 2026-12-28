@@ -63,13 +63,13 @@ function buildProposalVoterStatus(pvotes) {
         <div class="voter-status-col">
           <div class="vs-col-label vs-voted-label">✓ Voted</div>
           ${voted.length
-            ? voted.map(r => `<div class="vs-name">${teamName(r, leagueData.um)}</div>`).join('')
+            ? voted.map(r => `<div class="vs-name">${esc(teamName(r, leagueData.um))}</div>`).join('')
             : '<div class="vs-empty">No one yet</div>'}
         </div>
         <div class="voter-status-col">
           <div class="vs-col-label vs-missing-label">⏳ Not Yet</div>
           ${missing.length
-            ? missing.map(r => `<div class="vs-name">${teamName(r, leagueData.um)}</div>`).join('')
+            ? missing.map(r => `<div class="vs-name">${esc(teamName(r, leagueData.um))}</div>`).join('')
             : '<div class="vs-empty">Everyone\'s in!</div>'}
         </div>
       </div>
@@ -114,14 +114,14 @@ async function loadProposalsList() {
     return `
     <div class="proposal-card" onclick="openProposal('${p.id}')">
       <div class="proposal-card-top">
-        <div class="proposal-card-title">${p.title}</div>
+        <div class="proposal-card-title">${esc(p.title)}</div>
         <div style="display:flex;gap:5px;flex-shrink:0">
           ${actionTag}
-          <span class="proposal-status status-${p.status}">${p.status}</span>
+          <span class="proposal-status status-${esc(p.status)}">${esc(p.status)}</span>
         </div>
       </div>
       <div class="proposal-card-meta">
-        <span>${p.is_anonymous ? 'Anonymous' : p.author_display_name}</span>
+        <span>${p.is_anonymous ? 'Anonymous' : esc(p.author_display_name)}</span>
         <span>·</span>
         <span>${timeAgo(p.created_at)}</span>
       </div>
@@ -146,7 +146,7 @@ async function loadProposalsList() {
         ${passed.length
           ? passed.map(p => `
             <div class="archive-card passed-card" onclick="openProposal('${p.id}')">
-              <div class="archive-card-title">${p.title}</div>
+              <div class="archive-card-title">${esc(p.title)}</div>
               <div class="archive-card-meta">${timeAgo(p.created_at)}</div>
             </div>`).join('')
           : '<div class="archive-empty">None yet</div>'}
@@ -156,7 +156,7 @@ async function loadProposalsList() {
         ${failed.length
           ? failed.map(p => `
             <div class="archive-card failed-card" onclick="openProposal('${p.id}')">
-              <div class="archive-card-title">${p.title}</div>
+              <div class="archive-card-title">${esc(p.title)}</div>
               <div class="archive-card-meta">${timeAgo(p.created_at)}</div>
             </div>`).join('')
           : '<div class="archive-empty">None yet</div>'}
@@ -245,15 +245,15 @@ async function loadProposalDetail(id) {
   const authorName = proposal.is_anonymous ? 'Anonymous' : proposal.author_display_name;
   document.getElementById('proposal-detail-content').innerHTML = `
     <div class="proposal-detail-card">
-      <div class="proposal-detail-title">${proposal.title}</div>
+      <div class="proposal-detail-title">${esc(proposal.title)}</div>
       <div class="proposal-detail-meta">
-        <span>${authorName}</span>
+        <span>${esc(authorName)}</span>
         <span>·</span>
         <span>${timeAgo(proposal.created_at)}</span>
         <span>·</span>
-        <span class="proposal-status status-${proposal.status}">${proposal.status}</span>
+        <span class="proposal-status status-${esc(proposal.status)}">${esc(proposal.status)}</span>
       </div>
-      <div class="proposal-detail-body">${proposal.body}</div>
+      <div class="proposal-detail-body">${esc(proposal.body)}</div>
     </div>`;
 
   // Vote banner
@@ -314,8 +314,8 @@ async function loadProposalDetail(id) {
   } else {
     repliesList.innerHTML = replies.map(r => `
       <div class="reply-card">
-        <div class="reply-author">${r.author_display_name}</div>
-        <div class="reply-body">${r.body}</div>
+        <div class="reply-author">${esc(r.author_display_name)}</div>
+        <div class="reply-body">${esc(r.body)}</div>
         <div class="reply-time">${timeAgo(r.created_at)}</div>
       </div>`).join('');
   }

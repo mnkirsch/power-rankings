@@ -87,7 +87,7 @@ async function renderHomeRanking(sr, um) {
       <div class="home-ranking-row">
         <div class="home-ranking-num">#${cur}</div>
         <div class="home-ranking-info">
-          <div class="home-ranking-label">${teamName(myRoster, um)}</div>
+          <div class="home-ranking-label">${esc(teamName(myRoster, um))}</div>
           <div class="home-ranking-move">${moveEl}</div>
         </div>
       </div>
@@ -104,7 +104,7 @@ async function renderHomeSummary() {
     const card = document.getElementById('home-summary-card');
     card.innerHTML = `
       <div class="home-card-label">Week ${currentWeek} Summary</div>
-      <div class="home-summary-snippet">${row.summary_text}</div>
+      <div class="home-summary-snippet">${esc(row.summary_text)}</div>
       <span class="home-card-link" onclick="switchPage('summary', document.querySelector('.tnav-item:nth-child(4)'))">Read full summary →</span>`;
     show('home-summary-card');
   } catch {}
@@ -141,8 +141,8 @@ async function renderHomeProposals() {
       <div class="home-card-label">Recent Proposals</div>
       ${proposals.map(p => `
         <div class="home-prop-row" onclick="switchPage('proposals', document.querySelector('.tnav-item:nth-child(6)'))">
-          <div class="home-prop-title">${p.title}</div>
-          <div class="home-prop-meta">${p.is_anonymous ? 'Anonymous' : p.author_display_name} · ${timeAgo(p.created_at)} · <span class="proposal-status status-${p.status}">${p.status}</span></div>
+          <div class="home-prop-title">${esc(p.title)}</div>
+          <div class="home-prop-meta">${p.is_anonymous ? 'Anonymous' : esc(p.author_display_name)} · ${timeAgo(p.created_at)} · <span class="proposal-status status-${esc(p.status)}">${esc(p.status)}</span></div>
         </div>`).join('')}
       <span class="home-card-link" onclick="switchPage('proposals', document.querySelector('.tnav-item:nth-child(6)'))">View all proposals →</span>`;
     show('home-proposals-card');

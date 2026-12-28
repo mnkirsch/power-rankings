@@ -49,8 +49,8 @@ function buildVoteList(sr, um, prefill) {
       <div class="vcard-num">${i + 1}</div>
       ${avatarDiv(u?.avatar, 'sm-av')}
       <div class="vcard-info">
-        <div class="vcard-name">${teamName(r, um)}${isMe ? '<span class="pill pill-green">You</span>' : ''}</div>
-        <div class="vcard-owner">${ownerName(r, um)} · ${rec}</div>
+        <div class="vcard-name">${esc(teamName(r, um))}${isMe ? '<span class="pill pill-green">You</span>' : ''}</div>
+        <div class="vcard-owner">${esc(ownerName(r, um))} · ${rec}</div>
       </div>
       <div class="rank-wrap">
         <label>Rank</label>

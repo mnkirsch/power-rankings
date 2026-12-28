@@ -37,7 +37,7 @@ async function renderCommissionerPage() {
       const block = document.createElement('div');
       block.className = 'comm-league-block';
       block.innerHTML = `
-        <div class="comm-league-name">${info.name}</div>
+        <div class="comm-league-name">${esc(info.name)}</div>
 
         <!-- Import History -->
         <div class="comm-controls" style="margin-bottom:16px">
@@ -112,11 +112,17 @@ async function resetWeekVotes(leagueId, week) {
   const label = weekLabel(week);
   if (!confirm(`Reset all power ranking votes for ${label} in this league? This cannot be undone.`)) return;
   try {
+    // A delete that the database policies block returns no error and removes
+    // nothing, so count afterwards and report it instead of looking done.
     const { error } = await getSB().from('votes')
       .delete()
       .eq('league_id', leagueId)
       .eq('week', week);
     if (error) throw error;
+    const { count } = await getSB().from('votes')
+      .select('id', { count: 'exact', head: true })
+      .eq('league_id', leagueId).eq('week', week);
+    if (count) throw new Error(`the database blocked the delete (${count} votes still there)`);
     // Also clear the ranking history snapshot for that week
     await getSB().from('ranking_history')
       .delete()
@@ -168,13 +174,13 @@ function buildCommProposalRow(p) {
   return `
     <div class="comm-proposal-row">
       <div class="comm-proposal-info">
-        <div class="comm-proposal-title">${p.title}</div>
+        <div class="comm-proposal-title">${esc(p.title)}</div>
         <div class="comm-proposal-meta">
-          ${p.is_anonymous ? 'Anonymous' : p.author_display_name} ·
+          ${p.is_anonymous ? 'Anonymous' : esc(p.author_display_name)} ·
           ${timeAgo(p.created_at)} ·
           ${replyCount} repl${replyCount === 1 ? 'y' : 'ies'} ·
           ${voteCount} vote${voteCount === 1 ? '' : 's'} ·
-          <span class="proposal-status status-${p.status}">${p.status}</span>
+          <span class="proposal-status status-${esc(p.status)}">${esc(p.status)}</span>
         </div>
       </div>
       <div class="comm-proposal-actions">${actions}</div>

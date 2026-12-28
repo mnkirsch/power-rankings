@@ -40,8 +40,8 @@ document.getElementById('teams-week-chip').textContent = weekLabel(currentWeek);
       <div class="team-row-rank">${i + 1}</div>
       ${avatarDiv(u?.avatar, 'sm-av')}
       <div class="team-row-info">
-        <div class="team-row-name">${teamName(r, um)}</div>
-        <div class="team-row-meta">${ownerName(r, um)} · ${rec} · ${seasonPts(r)} pts</div>
+        <div class="team-row-name">${esc(teamName(r, um))}</div>
+        <div class="team-row-meta">${esc(ownerName(r, um))} · ${rec} · ${seasonPts(r)} pts</div>
       </div>
       <div class="team-row-right">
         <div class="team-row-pts">${weekPts}</div>
@@ -71,8 +71,8 @@ async function showTeamDetail(roster, matchup) {
   document.getElementById('team-detail-header').innerHTML = `
     ${avatarDiv(u?.avatar, 'team-detail-av', 54)}
     <div style="flex:1;min-width:0">
-      <div class="team-detail-name">${teamName(roster, um)}</div>
-      <div class="team-detail-owner">${ownerName(roster, um)}</div>
+      <div class="team-detail-name">${esc(teamName(roster, um))}</div>
+      <div class="team-detail-owner">${esc(ownerName(roster, um))}</div>
       <div class="team-stats-grid">
         <div class="team-stat"><div class="team-stat-val">${rec}</div><div class="team-stat-lbl">Record</div></div>
         <div class="team-stat"><div class="team-stat-val">${weekPts}</div><div class="team-stat-lbl">Wk ${currentWeek}</div></div>
