@@ -80,7 +80,8 @@ async function renderRankingsPage() {
       rank:       i + 1,
       avg_score:  scores[String(r.roster_id)],
     }));
-    saveRankingHistory(rows).catch(() => {});
+    // Only the commissioner's visit saves the weekly snapshot (database rule).
+    if (isCommissioner) saveRankingHistory(rows).catch(() => {});
 
     // Commissioner ballots
     if (isCommissioner) {
@@ -135,7 +136,7 @@ function renderBallots(votes, ranked, um) {
       picks.map(p => {
         const roster = leagueData.sr.find(r => String(r.roster_id) === String(p.rid));
         const name = roster ? teamName(roster, um) : `Team ${p.rid}`;
-        return `<div class="ballot-row"><span class="ballot-num">${p.rank}</span><span>${name}</span></div>`;
+        return `<div class="ballot-row"><span class="ballot-num">${p.rank}</span><span>${esc(name)}</span></div>`;
       }).join('');
     grid.appendChild(card);
   });

@@ -46,12 +46,12 @@ async function renderHomeMatchup(sr, um) {
       <div class="home-card-label">Your Matchup — Week ${currentWeek}</div>
       <div class="home-matchup">
         <div class="home-matchup-team">
-          <div class="home-matchup-name">${myName}</div>
+          <div class="home-matchup-name">${esc(myName)}</div>
           <div class="home-matchup-pts">${myPts}</div>
         </div>
         <div class="home-matchup-vs">VS</div>
         <div class="home-matchup-team">
-          <div class="home-matchup-name">${oppName}</div>
+          <div class="home-matchup-name">${esc(oppName)}</div>
           <div class="home-matchup-pts">${oppPts}</div>
         </div>
       </div>`;

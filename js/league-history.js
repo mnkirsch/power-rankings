@@ -120,7 +120,7 @@ async function renderEfficiencyTab(wrap) {
         return `
         <div class="lh-shame-card">
           <div class="lh-shame-header">
-            <span class="lh-shame-name">${name}</span>
+            <span class="lh-shame-name">${esc(name)}</span>
             <span class="lh-shame-meta">${r.season} · Wk ${r.week}</span>
           </div>
           <div class="lh-shame-body">
@@ -219,7 +219,7 @@ async function renderSeasonsTab(wrap) {
               <span class="lh-muted">${m.pts.toFixed(1)}</span>
             </div>`).join('')}
         </div>
-        ${highScore ? `<div class="lh-season-stat">⚡ High score: ${highName} — ${parseFloat(highScore.points).toFixed(1)} pts (Wk ${highScore.week})</div>` : ''}
+        ${highScore ? `<div class="lh-season-stat">⚡ High score: ${esc(highName)} — ${parseFloat(highScore.points).toFixed(1)} pts (Wk ${highScore.week})</div>` : ''}
       </div>`;
   }).join('');
 }
