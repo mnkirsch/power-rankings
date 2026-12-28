@@ -105,7 +105,7 @@ async function renderEfficiencyTab(wrap) {
       ${sorted.map((m, i) => {
         const color = m.avgEff >= 90 ? 'var(--green)' : m.avgEff >= 80 ? 'var(--gold)' : 'var(--red)';
         return `<div class="lh-table-row">
-          <span class="lh-name">${i === 0 ? '😬 ' : ''}${m.name}</span>
+          <span class="lh-name">${i === 0 ? '😬 ' : ''}${esc(m.name)}</span>
           <span style="color:${color};font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700">${m.avgEff.toFixed(1)}%</span>
           <span class="lh-muted">${m.avgLeft.toFixed(1)}</span>
           <span class="lh-muted">${m.totalLeft.toFixed(1)}</span>
@@ -120,19 +120,19 @@ async function renderEfficiencyTab(wrap) {
         return `
         <div class="lh-shame-card">
           <div class="lh-shame-header">
-            <span class="lh-shame-name">${name}</span>
+            <span class="lh-shame-name">${esc(name)}</span>
             <span class="lh-shame-meta">${r.season} · Wk ${r.week}</span>
           </div>
           <div class="lh-shame-body">
             <div class="lh-shame-benched">
               <div class="lh-shame-pts" style="color:var(--green)">${parseFloat(r.worst_sit.benched_pts).toFixed(1)}</div>
-              <div class="lh-shame-player">${r.worst_sit.benched_name}</div>
+              <div class="lh-shame-player">${esc(r.worst_sit.benched_name)}</div>
               <div class="lh-shame-label">Benched</div>
             </div>
             <div class="lh-shame-vs">vs</div>
             <div class="lh-shame-started">
               <div class="lh-shame-pts" style="color:var(--red)">${parseFloat(r.worst_sit.started_pts).toFixed(1)}</div>
-              <div class="lh-shame-player">${r.worst_sit.started_name}</div>
+              <div class="lh-shame-player">${esc(r.worst_sit.started_name)}</div>
               <div class="lh-shame-label">Started</div>
             </div>
             <div class="lh-shame-diff">+${parseFloat(r.worst_sit.points_diff).toFixed(1)} left on bench</div>
@@ -147,7 +147,7 @@ async function renderEfficiencyTab(wrap) {
         ${bestWeeks.map(r => `
           <div class="lh-stat-row">
             <div>
-              <div class="lh-stat-name">${displayName(r.owner_user_id || r.owner_display_name, nm)}</div>
+              <div class="lh-stat-name">${esc(displayName(r.owner_user_id || r.owner_display_name, nm))}</div>
               <div class="lh-stat-meta">${r.season} · Wk ${r.week}</div>
             </div>
             <div class="lh-stat-val" style="color:var(--green)">${parseFloat(r.efficiency).toFixed(1)}%</div>
@@ -158,7 +158,7 @@ async function renderEfficiencyTab(wrap) {
         ${worstWeeks.map(r => `
           <div class="lh-stat-row">
             <div>
-              <div class="lh-stat-name">${displayName(r.owner_user_id || r.owner_display_name, nm)}</div>
+              <div class="lh-stat-name">${esc(displayName(r.owner_user_id || r.owner_display_name, nm))}</div>
               <div class="lh-stat-meta">${r.season} · Wk ${r.week}</div>
             </div>
             <div class="lh-stat-val" style="color:var(--red)">${parseFloat(r.efficiency).toFixed(1)}%</div>
@@ -209,17 +209,17 @@ async function renderSeasonsTab(wrap) {
           <div class="lh-season-year">${s.season}</div>
           <div class="lh-season-name">${s.league_name}</div>
         </div>
-        <div class="lh-season-champion">🏆 ${standings[0]?.name || '—'} (${standings[0]?.wins}-${standings[0]?.losses})</div>
+        <div class="lh-season-champion">🏆 ${esc(standings[0]?.name || '—')} (${standings[0]?.wins}-${standings[0]?.losses})</div>
         <div class="lh-table" style="margin-top:10px">
           <div class="lh-table-head"><span>Manager</span><span>W-L</span><span>Pts</span></div>
           ${standings.map((m, i) => `
             <div class="lh-table-row">
-              <span class="lh-name">${i === 0 ? '👑 ' : ''}${m.name}</span>
+              <span class="lh-name">${i === 0 ? '👑 ' : ''}${esc(m.name)}</span>
               <span class="lh-muted">${m.wins}-${m.losses}</span>
               <span class="lh-muted">${m.pts.toFixed(1)}</span>
             </div>`).join('')}
         </div>
-        ${highScore ? `<div class="lh-season-stat">⚡ High score: ${highName} — ${parseFloat(highScore.points).toFixed(1)} pts (Wk ${highScore.week})</div>` : ''}
+        ${highScore ? `<div class="lh-season-stat">⚡ High score: ${esc(highName)} — ${parseFloat(highScore.points).toFixed(1)} pts (Wk ${highScore.week})</div>` : ''}
       </div>`;
   }).join('');
 }
@@ -287,7 +287,7 @@ async function renderRecordsTab(wrap) {
       <div class="lh-table-head"><span>Manager</span><span>W-L</span><span>Win%</span><span>Avg Pts</span></div>
       ${sorted.map(m => `
         <div class="lh-table-row">
-          <span class="lh-name">${m.name}</span>
+          <span class="lh-name">${esc(m.name)}</span>
           <span class="lh-muted">${m.wins}-${m.losses}</span>
           <span style="color:var(--gold);font-family:'Barlow Condensed',sans-serif;font-size:14px">${m.winPct}%</span>
           <span class="lh-muted">${m.avgPts}</span>
@@ -305,7 +305,7 @@ async function renderRecordsTab(wrap) {
     <div class="lh-section-title" style="margin-top:24px">Manager Records</div>
     ${sorted.map(m => `
       <div class="lh-manager-record">
-        <div class="lh-manager-name">${m.name}</div>
+        <div class="lh-manager-name">${esc(m.name)}</div>
         <div class="lh-manager-stats">
           <span>High: <strong>${m.highScore.toFixed(1)}</strong> <span class="lh-muted">(${m.highScoreWeek || '—'})</span></span>
           <span>Low: <strong>${m.lowScore === Infinity ? '—' : m.lowScore.toFixed(1)}</strong> <span class="lh-muted">(${m.lowScoreWeek || '—'})</span></span>
@@ -354,7 +354,7 @@ async function renderH2HTab(wrap) {
       <label class="field-label">View records for</label>
       <select class="field-input" id="h2h-select" onchange="renderH2HDetail(this.value)"
         style="max-width:280px">
-        ${userIds.map(uid => `<option value="${uid}">${displayName(uid, nm)}</option>`).join('')}
+        ${userIds.map(uid => `<option value="${uid}">${esc(displayName(uid, nm))}</option>`).join('')}
       </select>
     </div>
     <div id="h2h-detail"></div>`;

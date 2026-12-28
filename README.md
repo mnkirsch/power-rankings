@@ -115,12 +115,6 @@ const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
 
 Replace the placeholder values with your actual URL and anon key.
 
-**Also update the commissioner password:**
-```js
-const COMMISSIONER_PASSWORD = 'PLACEHOLDER';
-```
-Change `PLACEHOLDER` to something only you'll know before pushing to GitHub.
-
 Save the file and push/upload it to GitHub. Your site will update within a minute.
 
 ---
@@ -129,19 +123,49 @@ Save the file and push/upload it to GitHub. Your site will update within a minut
 
 Send everyone your GitHub Pages URL (e.g. `https://yourusername.github.io/fantasy-power-rankings`).
 
-They log in with their Sleeper username. The app automatically detects which league(s) they're in from the two hardcoded league IDs.
+They sign in with Google (or an emailed link), then link their Sleeper @handle once. You approve each link on the **Comm** page. After that they stay signed in on that device. The app detects which league(s) they're in from the two hardcoded league IDs.
 
 ---
+
+## Sign-in setup
+
+Sign-in uses Supabase Auth. Nobody can vote or post until the commissioner links their sign-in to their Sleeper account, and the database (not the page) enforces it. The rules are in `supabase/migrations/`.
+
+### One-time setup
+
+1. **Google Cloud** (console.cloud.google.com), in any project:
+   - *APIs & Services → OAuth consent screen*: User type **External**, app name `Fantasy HQ`, your email as support contact. Scopes: leave the defaults (email, profile, openid). Then **Publish app** so league members don't have to be added as test users.
+   - *APIs & Services → Credentials → Create credentials → OAuth client ID*: type **Web application**.
+     - Authorized JavaScript origins: `https://mnkirsch.github.io`
+     - Authorized redirect URIs: `https://edrmasdqceghodetpfhn.supabase.co/auth/v1/callback`
+   - Copy the **Client ID** and **Client secret**.
+2. **Supabase dashboard → Authentication → Sign In / Providers → Google**: turn it on and paste the Client ID and secret.
+3. **Supabase dashboard → Authentication → URL Configuration**: Site URL `https://mnkirsch.github.io/power-rankings/`, and add the same address under Redirect URLs.
+4. *(Optional)* Email links work out of the box only for addresses on the Supabase team (you). To let league members use them too, add a free SMTP sender such as Resend under *Authentication → Emails → SMTP Settings*. Google sign-in doesn't need this.
+
+### Switching the league over
+
+The new database rules and the new site have to go live together: the old username-only login can't write anything once the rules are in.
+
+1. Merge the PR (GitHub Pages redeploys in a minute or two).
+2. Run `supabase/migrations/20261228000000_google_sign_in.sql` in the Supabase SQL editor.
+3. Sign in on the site yourself. You'll land on "Which team is yours?". It's fine to link your @handle now; it approves itself once step 4 is done and you reload.
+4. In the SQL editor, make that sign-in the commissioner:
+   ```sql
+   insert into public.app_admins (auth_user_id)
+   select id from auth.users where email = 'YOUR SIGN-IN EMAIL';
+   ```
+5. Reload the site. Your own link approves itself and you're in, with the **Comm** tab.
+6. Tell the league to sign in and link their @handle, then approve each request under **Comm → Team Links**.
 
 ## Commissioner Workflow
 
 Each Tuesday during the regular season:
 
-1. Visit the app and log in as `Purple_Kirsch`
-2. Enter your commissioner password
-3. Go to the **Summary** tab
-4. Enter your Anthropic API key (get one free at [console.anthropic.com](https://console.anthropic.com))
-5. Click **Generate Weekly Summary**
+1. Visit the app (you stay signed in after the first time)
+2. Go to the **Summary** tab
+3. Enter your Anthropic API key (get one free at [console.anthropic.com](https://console.anthropic.com))
+4. Click **Generate Weekly Summary**
 
 The summary is saved to Supabase and immediately visible to everyone in the league. Your API key is only used in your browser and is never stored.
 

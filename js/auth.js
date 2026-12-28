@@ -9,91 +9,221 @@ let currentWeek    = 1;
 let isCommissioner = false;
 
 // ── INIT ─────────────────────────────────────────────────────────────────────
+// Sign-in is Supabase Auth (Google or an emailed link). The session is kept in
+// this browser, so people sign in once per device. Each sign-in is then linked
+// to one Sleeper account, approved once by the commissioner; the database only
+// accepts writes made as that linked account.
+
+let authUser = null;
 
 window.addEventListener('DOMContentLoaded', async () => {
   if (CONFIG.supabaseUrl === 'YOUR_SUPABASE_URL') {
-    document.getElementById('loading').style.display = 'none';
-    document.getElementById('app').style.display = 'block';
+    revealApp();
     showLoginScreen();
     showErr('login-err', 'Setup Required', 'Add your Supabase credentials to js/config.js — see README.md.');
     return;
   }
-  try { getSB(); } catch(e) { console.error('Supabase init failed', e); }
-  document.getElementById('loading').style.display = 'none';
-  document.getElementById('app').style.display = 'block';
-  showLoginScreen();
+  let session = null;
+  try {
+    const sb = getSB();
+    ({ data: { session } } = await sb.auth.getSession());
+    sb.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') resetToLogin();
+    });
+  } catch (e) { console.error('Supabase init failed', e); }
+
+  revealApp();
+  if (session) await afterSignIn(session.user);
+  else showLoginScreen();
 });
 
-// ── LOGIN ─────────────────────────────────────────────────────────────────────
-
-function onUsernameInput() {
-  const v = document.getElementById('login-uname').value.trim().toLowerCase();
-  document.getElementById('comm-pw-wrap').style.display =
-    v === CONFIG.commissionerUsername.toLowerCase() ? 'block' : 'none';
-  clearErr('login-err');
-  document.getElementById('league-picker').style.display = 'none';
+function revealApp() {
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
 }
 
-async function doLogin() {
-  const uname = document.getElementById('login-uname').value.trim();
-  if (!uname) { showErr('login-err', 'Required', 'Enter your Sleeper username.'); return; }
+// Where Google or the email link sends people back to: this page, minus any
+// leftover sign-in fragments.
+function returnUrl() {
+  return window.location.origin + window.location.pathname;
+}
 
-  const btn = document.getElementById('login-btn');
-  const btnText = document.getElementById('login-btn-text');
-  btn.disabled = true; btnText.textContent = 'Signing in…';
+// ── STEP 1: SIGN IN ───────────────────────────────────────────────────────────
+
+async function signInWithGoogle() {
   clearErr('login-err');
+  const { error } = await getSB().auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: returnUrl() },
+  });
+  if (error) showErr('login-err', 'Google sign-in failed', esc(error.message));
+}
 
+async function sendEmailLink() {
+  clearErr('login-err'); hide('login-ok');
+  const email = document.getElementById('login-email').value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showErr('login-err', 'Check the email', 'Enter the address you want the link sent to.');
+    return;
+  }
+  const btn = document.getElementById('email-btn');
+  btn.disabled = true; btn.textContent = 'Sending…';
+  const { error } = await getSB().auth.signInWithOtp({
+    email,
+    options: { emailRedirectTo: returnUrl() },
+  });
+  btn.disabled = false; btn.textContent = 'Send link';
+  if (error) {
+    // Supabase's built-in mailer only sends to the project team until a
+    // custom SMTP sender is set up (see README → Sign-in setup).
+    const msg = error.code === 'email_address_not_authorized'
+      ? 'Email links aren\'t switched on for this address yet. Use Continue with Google, or ask the commissioner.'
+      : error.code === 'over_email_send_rate_limit'
+        ? 'Too many links sent in the last hour. Try Google, or wait a bit.'
+        : esc(error.message);
+    showErr('login-err', 'Couldn\'t send the link', msg);
+    return;
+  }
+  const ok = document.getElementById('login-ok');
+  ok.textContent = `Link sent to ${email}. Open it on this device to sign in.`;
+  ok.style.display = 'block';
+}
+
+// ── STEP 2: WHICH SLEEPER ACCOUNT IS THIS? ───────────────────────────────────
+
+async function afterSignIn(user) {
+  authUser = user;
+  // Clean the sign-in tokens out of the address bar.
+  if (window.location.hash.includes('access_token') || window.location.search.includes('code=')) {
+    history.replaceState(null, '', returnUrl());
+  }
   try {
-    const isComm = uname.toLowerCase() === CONFIG.commissionerUsername.toLowerCase();
-    if (isComm) {
-      const pw = document.getElementById('comm-pw').value;
-      if (pw !== CONFIG.commissionerPassword) {
-        showErr('login-err', 'Wrong Password', 'Incorrect commissioner password.');
-        btn.disabled = false; btnText.textContent = 'Sign In';
-        return;
-      }
-      isCommissioner = true;
-    } else {
-      isCommissioner = false;
+    const sb = getSB();
+    const [{ data: link, error: linkErr }, { data: comm }] = await Promise.all([
+      sb.from('member_links').select('*').eq('auth_user_id', user.id).maybeSingle(),
+      sb.rpc('is_commissioner'),
+    ]);
+    if (linkErr) throw linkErr;
+    isCommissioner = comm === true;
+
+    // The commissioner approves their own link; nobody else can.
+    if (link?.status === 'pending' && isCommissioner) {
+      const { error } = await sb.from('member_links')
+        .update({ status: 'approved', decided_at: new Date().toISOString() })
+        .eq('auth_user_id', user.id);
+      if (error) throw error;
+      link.status = 'approved';
     }
 
-    const user = await getUser(uname);
-    currentUser = user;
-
-    const nflState = await getNFLState();
-    currentWeek = nflState.week || 1;
-
-    const memberOf = [];
-    for (const id of CONFIG.leagueIds) {
-      try {
-        const users = await getLeagueUsers(id);
-        if (users?.find(u => u.user_id === user.user_id)) {
-          const info = await getLeague(id);
-          memberOf.push({ id, name: info.name, info, users });
-        }
-      } catch {}
-    }
-
-    if (!memberOf.length) throw new Error('not_in_league');
-    if (memberOf.length === 1) {
-      await loadLeague(memberOf[0]);
+    if (link?.status === 'approved') {
+      await enterAsSleeperUser(link.sleeper_user_id);
     } else {
-      renderLeaguePicker(memberOf);
+      showClaimScreen(link);
     }
+  } catch (e) {
+    showClaimScreen(null);
+    showErr('claim-err', 'Error', esc(e.message));
+  }
+}
 
-  } catch(e) {
-    if (e.message === 'not_found' || e.message.includes('404')) {
-      showErr('login-err', 'Username Not Found',
-        `No Sleeper account for "@${document.getElementById('login-uname').value.trim()}". ` +
-        `Check the spelling — it's the @handle in your Sleeper profile.`);
-    } else if (e.message === 'not_in_league') {
-      showErr('login-err', 'Not In League', `Your account isn't in either of the two leagues this app covers.`);
-    } else {
-      showErr('login-err', 'Error', e.message);
+function showClaimScreen(link) {
+  showLoginScreen();
+  hide('signin-card');
+  show('claim-card');
+  document.getElementById('claim-email').textContent = authUser?.email || 'your account';
+  clearErr('claim-err');
+  if (link?.status === 'pending') {
+    hide('claim-form'); show('claim-pending');
+    document.getElementById('claim-pending-text').textContent =
+      `You asked to link @${link.sleeper_username || link.sleeper_user_id}. ` +
+      `Once the commissioner approves it, you're in for good on this device.`;
+  } else {
+    show('claim-form'); hide('claim-pending');
+    if (link?.status === 'rejected') {
+      showErr('claim-err', 'Not approved', 'The commissioner didn\'t approve that team. Check your Sleeper @handle and try again.');
     }
   }
+}
 
-  btn.disabled = false; btnText.textContent = 'Sign In';
+async function refreshSignIn() {
+  const { data: { session } } = await getSB().auth.getSession();
+  if (session) await afterSignIn(session.user); else resetToLogin();
+}
+
+async function requestTeamLink() {
+  const uname = document.getElementById('login-uname').value.trim();
+  if (!uname) { showErr('claim-err', 'Required', 'Enter your Sleeper @handle.'); return; }
+  const btn = document.getElementById('claim-btn');
+  btn.disabled = true; btn.textContent = 'Checking…';
+  clearErr('claim-err');
+  try {
+    const user = await getUser(uname);
+    const leagues = await leaguesFor(user);
+    if (!leagues.length) throw new Error('not_in_league');
+
+    const sb = getSB();
+    // Clear an earlier rejected request before asking again.
+    await sb.from('member_links').delete().eq('auth_user_id', authUser.id).neq('status', 'approved');
+    const { error } = await sb.from('member_links').insert({
+      sleeper_user_id:  user.user_id,
+      sleeper_username: user.username,
+      display_name:     user.display_name || user.username,
+    });
+    if (error) throw error;
+    await refreshSignIn();
+  } catch (e) {
+    if (e.message === 'not_found' || e.message.includes('404')) {
+      showErr('claim-err', 'Username Not Found',
+        `No Sleeper account for "@${esc(uname)}". Check the spelling — it's the @handle in your Sleeper profile.`);
+    } else if (e.message === 'not_in_league') {
+      showErr('claim-err', 'Not In League', `That account isn't in either of the two leagues this app covers.`);
+    } else {
+      showErr('claim-err', 'Error', esc(e.message));
+    }
+  }
+  btn.disabled = false; btn.textContent = 'Link my team';
+}
+
+async function withdrawTeamLink() {
+  await getSB().from('member_links').delete().eq('auth_user_id', authUser.id).neq('status', 'approved');
+  showClaimScreen(null);
+}
+
+// ── STEP 3: LOAD THE LEAGUE ───────────────────────────────────────────────────
+
+async function leaguesFor(user) {
+  const memberOf = [];
+  for (const id of CONFIG.leagueIds) {
+    try {
+      const users = await getLeagueUsers(id);
+      if (users?.find(u => u.user_id === user.user_id)) {
+        const info = await getLeague(id);
+        memberOf.push({ id, name: info.name, info, users });
+      }
+    } catch {}
+  }
+  return memberOf;
+}
+
+async function enterAsSleeperUser(sleeperUserId) {
+  showLoginScreen();
+  hide('signin-card'); hide('claim-card');
+  try {
+    currentUser = await getUser(sleeperUserId);
+    const nflState = await getNFLState();
+    currentWeek = nflState.week || 1;
+    const memberOf = await leaguesFor(currentUser);
+    if (!memberOf.length) throw new Error('not_in_league');
+    if (memberOf.length === 1) await loadLeague(memberOf[0]);
+    else renderLeaguePicker(memberOf);
+  } catch (e) {
+    show('claim-card'); hide('claim-form'); hide('claim-pending');
+    document.getElementById('claim-email').textContent = authUser?.email || 'your account';
+    showErr('claim-err', 'Couldn\'t load your league',
+      e.message === 'not_in_league'
+        ? 'Your linked Sleeper account isn\'t in either league anymore. Ask the commissioner to unlink it.'
+        : esc(e.message));
+  }
 }
 
 function renderLeaguePicker(leagues) {
@@ -104,7 +234,7 @@ function renderLeaguePicker(leagues) {
     d.className = 'league-opt';
     d.innerHTML = `${avatarDiv(l.info.avatar, 'lo-av', 38)}
       <div>
-        <div class="lo-name">${l.name}</div>
+        <div class="lo-name">${esc(l.name)}</div>
         <div class="lo-meta">${l.info.total_rosters} teams · ${(l.info.sport||'NFL').toUpperCase()} ${l.info.season}</div>
       </div>`;
     d.onclick = () => loadLeague(l);
@@ -114,8 +244,6 @@ function renderLeaguePicker(leagues) {
 }
 
 async function loadLeague(league) {
-  document.getElementById('login-btn').disabled = true;
-  document.getElementById('login-btn-text').textContent = 'Loading…';
   try {
     const [rosters, users] = await Promise.all([
       getLeagueRosters(league.id),
@@ -132,17 +260,16 @@ async function loadLeague(league) {
       if (settings?.active_week !== undefined) {
         currentWeek = settings.active_week;
       } else {
-        // No settings row yet — create one defaulting to week 0
-        await saveLeagueSettings(league.id, 0);
+        // No settings row yet — the commissioner's visit creates one (week 0)
+        if (isCommissioner) await saveLeagueSettings(league.id, 0);
         currentWeek = 0;
       }
     } catch { currentWeek = 0; }
 
     enterApp();
   } catch(e) {
-    showErr('login-err', 'Load Error', e.message);
-    document.getElementById('login-btn').disabled = false;
-    document.getElementById('login-btn-text').textContent = 'Sign In';
+    show('claim-card'); hide('claim-form'); hide('claim-pending');
+    showErr('claim-err', 'Load Error', esc(e.message));
   }
 }
 
@@ -164,16 +291,20 @@ function enterApp() {
 
 // ── LOGOUT ────────────────────────────────────────────────────────────────────
 
-function logout() {
-  currentUser = null; currentLeague = null; leagueData = null; isCommissioner = false;
+async function logout() {
+  try { await getSB().auth.signOut(); } catch {}
+  resetToLogin();
+}
+
+function resetToLogin() {
+  currentUser = null; currentLeague = null; leagueData = null; isCommissioner = false; authUser = null;
   if (typeof playersCache !== 'undefined') { playersCache = null; matchupsCache = null; }
   if (typeof historyChart !== 'undefined' && historyChart) { historyChart.destroy(); historyChart = null; }
   if (typeof currentProposalId !== 'undefined') currentProposalId = null;
   document.getElementById('login-uname').value = '';
-  document.getElementById('comm-pw').value = '';
-  document.getElementById('comm-pw-wrap').style.display = 'none';
   document.getElementById('league-picker').style.display = 'none';
-  clearErr('login-err');
+  clearErr('login-err'); clearErr('claim-err'); hide('login-ok');
+  show('signin-card'); hide('claim-card');
   showLoginScreen();
 }
 

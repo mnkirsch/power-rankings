@@ -32,12 +32,13 @@ async function renderCommissionerPage() {
     }
 
     wrap.innerHTML = '';
+    wrap.appendChild(await buildTeamLinksBlock());
     leagueBlocks.forEach(({ id: leagueId, info, proposals, settings }) => {
       const activeWeek = settings?.active_week ?? 0;
       const block = document.createElement('div');
       block.className = 'comm-league-block';
       block.innerHTML = `
-        <div class="comm-league-name">${info.name}</div>
+        <div class="comm-league-name">${esc(info.name)}</div>
 
         <!-- Import History -->
         <div class="comm-controls" style="margin-bottom:16px">
@@ -89,6 +90,75 @@ async function renderCommissionerPage() {
   }
 }
 
+// ── TEAM LINKS ────────────────────────────────────────────────────────────────
+// Each sign-in asks once to speak for a Sleeper account. Approving it is what
+// lets that person vote and post as that team.
+
+async function buildTeamLinksBlock() {
+  const block = document.createElement('div');
+  block.className = 'comm-league-block';
+  const { data: links, error } = await getSB().from('member_links')
+    .select('*').order('requested_at', { ascending: true });
+  if (error) {
+    block.innerHTML = `<div class="comm-empty">Couldn't load team links: ${esc(error.message)}</div>`;
+    return block;
+  }
+  const pending  = (links || []).filter(l => l.status === 'pending');
+  const approved = (links || []).filter(l => l.status === 'approved');
+  const takenIds = new Set(approved.map(l => l.sleeper_user_id));
+
+  const row = (l, actions) => `
+    <div class="comm-proposal-row">
+      <div class="comm-proposal-info">
+        <div class="comm-proposal-title">@${esc(l.sleeper_username || l.sleeper_user_id)}
+          ${l.display_name ? `<span class="comm-link-dn">${esc(l.display_name)}</span>` : ''}</div>
+        <div class="comm-proposal-meta">Asked ${timeAgo(l.requested_at)}
+          ${l.status === 'pending' && takenIds.has(l.sleeper_user_id)
+            ? ' · <span style="color:var(--red)">already linked to another sign-in</span>' : ''}</div>
+      </div>
+      <div class="comm-proposal-actions">${actions}</div>
+    </div>`;
+
+  block.innerHTML = `
+    <div class="comm-league-name">Team Links</div>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.6">
+      Approve a request only if you know it's really that person, for example they told you in the group chat.
+    </p>
+    <div class="section-label">Waiting for you (${pending.length})</div>
+    ${pending.length ? pending.map(l => row(l, `
+        <div style="display:flex;gap:6px">
+          <button class="btn-pass" onclick="decideTeamLink('${l.auth_user_id}','approved')">✓ Approve</button>
+          <button class="btn-fail" onclick="decideTeamLink('${l.auth_user_id}','rejected')">✗ Reject</button>
+        </div>`)).join('') : '<div class="comm-empty">No requests right now.</div>'}
+    <details class="comm-links-approved">
+      <summary class="section-label" style="cursor:pointer">Linked (${approved.length})</summary>
+      ${approved.map(l => row(l, `<button class="btn-reset-votes" onclick="unlinkTeam('${l.auth_user_id}')">Unlink</button>`)).join('')}
+    </details>`;
+  return block;
+}
+
+async function decideTeamLink(authUserId, status) {
+  const { error } = await getSB().from('member_links')
+    .update({ status, decided_at: new Date().toISOString() })
+    .eq('auth_user_id', authUserId);
+  if (error) {
+    showToast(error.code === '23505'
+      ? 'That team is already linked to someone. Unlink it first.'
+      : 'Failed: ' + error.message, true);
+    return;
+  }
+  showToast(status === 'approved' ? 'Team linked.' : 'Request rejected.');
+  await renderCommissionerPage();
+}
+
+async function unlinkTeam(authUserId) {
+  if (!confirm('Unlink this sign-in from its team? They can ask again.')) return;
+  const { error } = await getSB().from('member_links').delete().eq('auth_user_id', authUserId);
+  if (error) { showToast('Failed: ' + error.message, true); return; }
+  showToast('Unlinked.');
+  await renderCommissionerPage();
+}
+
 // ── WEEK CONTROLS ─────────────────────────────────────────────────────────────
 
 async function setActiveWeek(leagueId) {
@@ -112,11 +182,17 @@ async function resetWeekVotes(leagueId, week) {
   const label = weekLabel(week);
   if (!confirm(`Reset all power ranking votes for ${label} in this league? This cannot be undone.`)) return;
   try {
+    // A delete that the database policies block returns no error and removes
+    // nothing, so count afterwards and report it instead of looking done.
     const { error } = await getSB().from('votes')
       .delete()
       .eq('league_id', leagueId)
       .eq('week', week);
     if (error) throw error;
+    const { count } = await getSB().from('votes')
+      .select('id', { count: 'exact', head: true })
+      .eq('league_id', leagueId).eq('week', week);
+    if (count) throw new Error(`the database blocked the delete (${count} votes still there)`);
     // Also clear the ranking history snapshot for that week
     await getSB().from('ranking_history')
       .delete()
@@ -168,13 +244,13 @@ function buildCommProposalRow(p) {
   return `
     <div class="comm-proposal-row">
       <div class="comm-proposal-info">
-        <div class="comm-proposal-title">${p.title}</div>
+        <div class="comm-proposal-title">${esc(p.title)}</div>
         <div class="comm-proposal-meta">
-          ${p.is_anonymous ? 'Anonymous' : p.author_display_name} ·
+          ${p.is_anonymous ? 'Anonymous' : esc(p.author_display_name)} ·
           ${timeAgo(p.created_at)} ·
           ${replyCount} repl${replyCount === 1 ? 'y' : 'ies'} ·
           ${voteCount} vote${voteCount === 1 ? '' : 's'} ·
-          <span class="proposal-status status-${p.status}">${p.status}</span>
+          <span class="proposal-status status-${esc(p.status)}">${esc(p.status)}</span>
         </div>
       </div>
       <div class="comm-proposal-actions">${actions}</div>

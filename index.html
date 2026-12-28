@@ -31,26 +31,46 @@
           <div class="login-logo">FANTASY<span>HQ</span></div>
           <p class="login-tagline">Your league's home base</p>
         </div>
-        <div class="login-card">
-          <div class="field">
-            <label class="field-label">Sleeper Username</label>
-            <input id="login-uname" class="field-input" type="text"
-                   placeholder="Your @handle" autocomplete="off"
-                   oninput="onUsernameInput()" onkeydown="if(event.key==='Enter')doLogin()"/>
-            <div class="field-hint">Found in the Sleeper app under your profile</div>
-          </div>
-          <div id="comm-pw-wrap" class="comm-pw-wrap" style="display:none">
-            <div class="field">
-              <label class="field-label">Commissioner Password</label>
-              <input id="comm-pw" class="field-input" type="password"
-                     placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/>
-            </div>
-          </div>
-          <button class="btn btn-primary" id="login-btn" onclick="doLogin()">
-            <span id="login-btn-text">Sign In</span>
+        <!-- Step 1: sign in -->
+        <div class="login-card" id="signin-card">
+          <button class="btn btn-primary" id="google-btn" onclick="signInWithGoogle()">
+            <span>Continue with Google</span>
           </button>
+          <div class="login-divider"><span>or</span></div>
+          <div class="field">
+            <label class="field-label">Email me a sign-in link</label>
+            <input id="login-email" class="field-input" type="email"
+                   placeholder="you@example.com" autocomplete="email"
+                   onkeydown="if(event.key==='Enter')sendEmailLink()"/>
+          </div>
+          <button class="btn btn-ghost" id="email-btn" onclick="sendEmailLink()">Send link</button>
+          <div class="field-hint">You stay signed in on this device after the first time.</div>
           <div class="err-box" id="login-err" style="display:none"></div>
+          <div class="ok-box" id="login-ok" style="display:none"></div>
         </div>
+
+        <!-- Step 2: link your Sleeper team (first time only) -->
+        <div class="login-card" id="claim-card" style="display:none">
+          <div id="claim-form">
+            <div class="field">
+              <label class="field-label">Which team is yours?</label>
+              <input id="login-uname" class="field-input" type="text"
+                     placeholder="Your Sleeper @handle" autocomplete="off"
+                     onkeydown="if(event.key==='Enter')requestTeamLink()"/>
+              <div class="field-hint">Found in the Sleeper app under your profile. The commissioner approves each link once.</div>
+            </div>
+            <button class="btn btn-primary" id="claim-btn" onclick="requestTeamLink()">Link my team</button>
+          </div>
+          <div id="claim-pending" style="display:none">
+            <div class="claim-pending-title">Waiting for the commissioner</div>
+            <p class="field-hint" id="claim-pending-text"></p>
+            <button class="btn btn-ghost" onclick="refreshSignIn()">Check again</button>
+            <button class="btn btn-ghost" onclick="withdrawTeamLink()">Pick a different team</button>
+          </div>
+          <div class="err-box" id="claim-err" style="display:none"></div>
+          <div class="claim-signed-in">Signed in as <span id="claim-email"></span> · <a href="#" onclick="logout();return false">Sign out</a></div>
+        </div>
+
         <div id="league-picker" style="display:none">
           <p class="picker-label">You're in multiple leagues — pick one:</p>
           <div id="league-opts"></div>
@@ -69,7 +89,7 @@
           </div>
           <div class="topbar-right">
             <div class="league-chip" id="league-chip"></div>
-            <div class="user-chip" id="user-chip" onclick="logout()">
+            <div class="user-chip" id="user-chip" onclick="if(confirm('Sign out of Fantasy HQ?'))logout()" title="Sign out">
               <div class="user-chip-av" id="user-chip-av">👤</div>
               <span id="user-chip-name"></span>
             </div>
